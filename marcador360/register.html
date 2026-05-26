@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crear cuenta | Marcador360</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body id="cuerpo" class="sf-body">
+
+<header class="sf-header">
+    <div class="sf-header-inner">
+        <a href="index.html" class="sf-logo">
+            <span class="sf-logo-bold">Marcador</span><span class="sf-logo-accent">360</span>
+        </a>
+        <nav class="sf-tabs">
+            <a href="index.html" class="sf-tab active">Resultados</a>
+            <a href="clasificacion.html" class="sf-tab">Clasificación</a>
+            <a href="index.html" class="sf-tab">Calendario</a>
+            <a href="index.html" class="sf-tab">Favoritos</a>
+        </nav>
+        <div class="sf-header-right">
+            <a href="quiniela.html" class="sf-quiniela-link">🏆 Quiniela</a>
+            <div class="sf-user-menu">
+            <a href="login.html"    class="sf-user-link">Iniciar sesión</a>
+            <a href="register.html" class="sf-user-link sf-user-register">Registrarse</a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="sf-sports-bar">
+    <div class="sf-sports-inner">
+        <button class="sf-sport-btn active"><span class="sf-sport-icon">⚽</span><span class="sf-sport-label">Fútbol</span></button>
+        <button class="sf-sport-btn"><span class="sf-sport-icon">🏀</span><span class="sf-sport-label">Baloncesto</span></button>
+        <button class="sf-sport-btn"><span class="sf-sport-icon">🎾</span><span class="sf-sport-label">Tenis</span></button>
+    </div>
+</div>
+
+<main class="sf-main">
+    <div class="sf-form-wrap">
+        <h2 class="sf-form-titulo">Crear cuenta</h2>
+        <p id="mensaje" class="sf-form-msg"></p>
+        <form action="php/register.php" method="POST" class="sf-form">
+            <label class="sf-label">Nombre de usuario</label>
+            <input class="sf-input" type="text"     name="nombre_usuario" placeholder="Tu nombre de usuario">
+            <label class="sf-label">Email</label>
+            <input class="sf-input" type="email"    name="email"          placeholder="tu@email.com">
+            <label class="sf-label">Contraseña</label>
+            <input class="sf-input" type="password" name="password"       placeholder="Mínimo 8 caracteres">
+            <label class="sf-label">Repetir contraseña</label>
+            <input class="sf-input" type="password" name="password2"      placeholder="Repite tu contraseña">
+            <button class="sf-submit" type="submit">Crear cuenta</button>
+        </form>
+        <p class="sf-form-footer">¿Ya tienes cuenta? <a href="login.html">Inicia sesión aquí</a></p>
+    </div>
+</main>
+
+<script>
+var url = window.location.search;
+var m   = document.getElementById('mensaje');
+if      (url.includes('error=campos'))    { m.textContent = 'Rellena todos los campos';                    m.className = 'sf-form-msg error'; }
+else if (url.includes('error=passwords')) { m.textContent = 'Las contraseñas no coinciden';               m.className = 'sf-form-msg error'; }
+else if (url.includes('error=corta'))     { m.textContent = 'La contraseña debe tener al menos 8 caracteres'; m.className = 'sf-form-msg error'; }
+else if (url.includes('error=email'))     { m.textContent = 'Ese email ya está en uso';                    m.className = 'sf-form-msg error'; }
+else if (url.includes('error=nombre'))    { m.textContent = 'Ese nombre de usuario ya está en uso';        m.className = 'sf-form-msg error'; }
+</script>
+</body>
+</html>

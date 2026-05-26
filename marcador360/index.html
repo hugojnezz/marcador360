@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marcador360 | Resultados en directo</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body id="cuerpo" class="sf-body">
+
+<!-- ═══════════ NAVBAR COMPARTIDO ═══════════ -->
+<header class="sf-header">
+    <div class="sf-header-inner">
+        <a href="index.html" class="sf-logo">
+            <span class="sf-logo-bold">Marcador</span><span class="sf-logo-accent">360</span>
+        </a>
+        <nav class="sf-tabs">
+            <a href="index.html" class="sf-tab active">Resultados</a>
+            <a href="clasificacion.html" class="sf-tab">Clasificación</a>
+            <a href="index.html#calendario" class="sf-tab" id="tab-cal">Calendario</a>
+            <a href="index.html#favoritos" class="sf-tab" id="tab-fav">Favoritos</a>
+        </nav>
+        <div class="sf-header-right">
+            <a href="quiniela.html" class="sf-quiniela-link">🏆 Quiniela</a>
+            <div id="menu-usuario" class="sf-user-menu"></div>
+        </div>
+    </div>
+</header>
+
+<!-- ═══════════ BARRA DEPORTES ═══════════ -->
+<div class="sf-sports-bar">
+    <div class="sf-sports-inner">
+        <button class="sf-sport-btn active" data-deporte="soccer">
+            <span class="sf-sport-icon">⚽</span><span class="sf-sport-label">Fútbol</span>
+        </button>
+        <button class="sf-sport-btn" data-deporte="basketball">
+            <span class="sf-sport-icon">🏀</span><span class="sf-sport-label">Baloncesto</span>
+        </button>
+        <button class="sf-sport-btn" data-deporte="tennis">
+            <span class="sf-sport-icon">🎾</span><span class="sf-sport-label">Tenis</span>
+        </button>
+    </div>
+</div>
+
+<!-- ═══════════ FILTROS ═══════════ -->
+<div class="sf-filters-wrap">
+    <div class="sf-filters">
+        <button class="sf-filter active" data-filtro="todos">Todos</button>
+        <button class="sf-filter" data-filtro="en-juego">
+            En vivo <span class="sf-live-count" id="count-vivo">0</span>
+        </button>
+        <button class="sf-filter" data-filtro="finalizado">Terminados</button>
+        <button class="sf-filter" data-filtro="programado">Programados</button>
+    </div>
+</div>
+
+<!-- ═══════════ CONTENIDO ═══════════ -->
+<main class="sf-main">
+
+    <div id="panel-resultados" class="sf-panel active">
+        <div id="lista-partidos">
+            <div class="sf-loading">
+                <div class="sf-spinner"></div>
+                <span>Cargando partidos...</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="panel-calendario" class="sf-panel">
+        <div class="sf-liga-bloque" style="margin:0 12px">
+            <div class="sf-liga-header">
+                <div class="sf-liga-info">
+                    <span class="sf-liga-nombre">📅 Calendario</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px">
+                    <button class="sf-cal-nav" id="cal-prev">‹</button>
+                    <span class="sf-cal-titulo" id="cal-titulo"></span>
+                    <button class="sf-cal-nav" id="cal-next">›</button>
+                </div>
+            </div>
+            <div style="padding:16px">
+                <div class="sf-cal-grid" id="cal-grid"></div>
+                <div id="cal-partidos-dia" style="margin-top:12px">
+                    <p class="sf-sin-datos" style="padding:16px 0">Selecciona un día para ver información.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="panel-favoritos" class="sf-panel">
+        <div id="lista-favoritos">
+            <p class="sf-sin-datos">Marca partidos con ☆ para añadirlos aquí.</p>
+        </div>
+    </div>
+
+</main>
+
+<!-- Extra links -->
+<div class="sf-extra-links">
+    <a href="quiniela.html" class="sf-extra-btn">🏆 Quiniela Mundial</a>
+    <a href="premios.html"  class="sf-extra-btn">🎁 Premios</a>
+</div>
+
+<div class="sf-toast" id="sf-toast"></div>
+
+<script>
+var deporteActual = 'soccer';
+var filtroActual  = 'todos';
+var tabActual     = 'resultados';
+var datosCache    = null;
+var favoritos     = JSON.parse(localStorage.getItem('m360_favs') || '[]');
+var calOffset     = 0;
+
+/* ── Sesión ── */
+fetch('php/sesion.php')
+    .then(function(r) { return r.json(); })
+    .then(function(ses) {
+        var menu = document.getElementById('menu-usuario');
+        if (ses.activo) {
+            menu.innerHTML =
+                '<span class="sf-user-name">Hola, ' + ses.nombre + '</span>' +
+                '<a href="perfil.html" class="sf-user-link">Mi perfil</a>' +
+                '<a href="php/logout.php" class="sf-user-link sf-user-out">Cerrar sesión</a>';
+            if (ses.tema === 'oscuro') document.getElementById('cuerpo').classList.add('tema-oscuro');
+        } else {
+            menu.innerHTML =
+                '<a href="login.html"    class="sf-user-link">Iniciar sesión</a>' +
+                '<a href="register.html" class="sf-user-link sf-user-register">Registrarse</a>';
+        }
+    });
+
+/* ── Tabs (calendario / favoritos dentro de index) ── */
+document.getElementById('tab-cal').addEventListener('click', function(e) {
+    e.preventDefault();
+    activarTab('calendario', this);
+});
+document.getElementById('tab-fav').addEventListener('click', function(e) {
+    e.preventDefault();
+    activarTab('favoritos', this);
+});
+document.querySelector('[href="index.html"]').addEventListener('click', function(e) {
+    e.preventDefault();
+    activarTab('resultados', this);
+});
+
+function activarTab(tab, btn) {
+    tabActual = tab;
+    document.querySelectorAll('.sf-tab').forEach(function(b) { b.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+    document.querySelectorAll('.sf-panel').forEach(function(p) { p.classList.remove('active'); });
+    document.getElementById('panel-' + tab).classList.add('active');
+    if (tab === 'resultados') { if (!datosCache) cargarPartidos(); }
+    if (tab === 'calendario') renderCalendario();
+    if (tab === 'favoritos')  renderFavoritos();
+}
+
+/* ── Deportes ── */
+document.querySelectorAll('.sf-sport-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.sf-sport-btn').forEach(function(b) { b.classList.remove('active'); });
+        this.classList.add('active');
+        deporteActual = this.getAttribute('data-deporte');
+        datosCache = null;
+        activarTab('resultados', document.querySelector('.sf-tab[href="index.html"]'));
+        cargarPartidos();
+    });
+});
+
+/* ── Filtros ── */
+document.querySelectorAll('.sf-filter').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.sf-filter').forEach(function(b) { b.classList.remove('active'); });
+        this.classList.add('active');
+        filtroActual = this.getAttribute('data-filtro');
+        if (datosCache) renderPartidos(datosCache);
+    });
+});
+
+/* ── Carga partidos ── */
+function cargarPartidos() {
+    document.getElementById('lista-partidos').innerHTML =
+        '<div class="sf-loading"><div class="sf-spinner"></div><span>Cargando...</span></div>';
+    fetch('php/api_proxy.php?deporte=' + deporteActual)
+        .then(function(r) { return r.json(); })
+        .then(function(datos) {
+            datosCache = datos;
+            if (datos.totales) document.getElementById('count-vivo').textContent = datos.totales.en_vivo || 0;
+            renderPartidos(datos);
+        })
+        .catch(function() {
+            document.getElementById('lista-partidos').innerHTML =
+                '<p class="sf-error">No se pudieron cargar los datos.</p>';
+        });
+}
+
+function renderPartidos(datos) {
+    var contenedor = document.getElementById('lista-partidos');
+    var ligas = datos.ligas || [];
+
+    var ligasFiltradas = [];
+    ligas.forEach(function(liga) {
+        var pf = liga.partidos.filter(function(p) {
+            return filtroActual === 'todos' || p.estado_clase === filtroActual;
+        });
+        if (pf.length > 0) ligasFiltradas.push({liga:liga.liga, pais:liga.pais, partidos:pf});
+    });
+
+    if (ligasFiltradas.length === 0) {
+        contenedor.innerHTML = '<p class="sf-sin-datos">No hay partidos para mostrar.</p>';
+        return;
+    }
+
+    var html = '';
+    ligasFiltradas.forEach(function(liga) {
+        html += '<div class="sf-liga-bloque">';
+        html += '<div class="sf-liga-header">';
+        html += '<div class="sf-liga-info">';
+        html += '<span class="sf-liga-pais">' + (liga.pais ? liga.pais.toUpperCase() + ' · ' : '') + '</span>';
+        html += '<span class="sf-liga-nombre">' + liga.liga + '</span>';
+        html += '</div>';
+        html += '<span class="sf-liga-count">' + liga.partidos.length + ' partido' + (liga.partidos.length>1?'s':'') + '</span>';
+        html += '</div>';
+
+        liga.partidos.forEach(function(p) {
+            var esFav = favoritos.indexOf(p.local + '-' + p.visitante) !== -1;
+            var cls   = 'sf-partido' + (p.estado_clase==='en-juego' ? ' sf-partido--vivo' : '') + (esFav ? ' sf-partido--fav' : '');
+            html += '<div class="' + cls + '" data-key="' + p.local + '-' + p.visitante + '">';
+
+            html += '<div class="sf-p-estado">';
+            if (p.estado_clase === 'en-juego') html += '<span class="sf-p-min vivo">' + p.estado + '</span>';
+            else if (p.estado_clase === 'finalizado') html += '<span class="sf-p-min ft">FT</span>';
+            else html += '<span class="sf-p-min">' + p.estado + '</span>';
+            html += '</div>';
+
+            html += '<div class="sf-p-centro">';
+            html += '<div class="sf-p-equipo' + (p.ganador==='local'?' sf-p-equipo--win':'') + '">';
+            html += '<span class="sf-p-nombre">' + p.local + '</span>';
+            html += p.goles_local!==null ? '<span class="sf-p-gol'+(p.ganador==='local'?' sf-p-gol--win':'')+'">'+p.goles_local+'</span>' : '<span class="sf-p-gol sf-p-gol--dash">–</span>';
+            html += '</div>';
+            html += '<div class="sf-p-equipo' + (p.ganador==='visit'?' sf-p-equipo--win':'') + '">';
+            html += '<span class="sf-p-nombre">' + p.visitante + '</span>';
+            html += p.goles_visit!==null ? '<span class="sf-p-gol'+(p.ganador==='visit'?' sf-p-gol--win':'')+'">'+p.goles_visit+'</span>' : '<span class="sf-p-gol sf-p-gol--dash">–</span>';
+            html += '</div>';
+            html += '</div>';
+
+            html += '<button class="sf-p-fav-btn'+(esFav?' activo':'') + '" onclick="toggleFav(this,\'' + p.local.replace(/'/g,"\\'") + '\',\'' + p.visitante.replace(/'/g,"\\'") + '\')">' + (esFav?'★':'☆') + '</button>';
+            html += '</div>';
+        });
+        html += '</div>';
+    });
+    contenedor.innerHTML = html;
+}
+
+/* ── Favoritos ── */
+function toggleFav(btn, local, visit) {
+    var key = local + '-' + visit;
+    var idx = favoritos.indexOf(key);
+    if (idx === -1) { favoritos.push(key); btn.classList.add('activo'); btn.textContent = '★'; toast('⭐ Añadido a favoritos'); }
+    else { favoritos.splice(idx,1); btn.classList.remove('activo'); btn.textContent = '☆'; toast('Eliminado de favoritos'); }
+    localStorage.setItem('m360_favs', JSON.stringify(favoritos));
+    if (tabActual === 'favoritos') renderFavoritos();
+}
+
+function renderFavoritos() {
+    var c = document.getElementById('lista-favoritos');
+    if (favoritos.length === 0) { c.innerHTML = '<p class="sf-sin-datos">Marca partidos con ☆ para añadirlos aquí.</p>'; return; }
+    if (!datosCache || !datosCache.ligas) { c.innerHTML = '<p class="sf-sin-datos">Primero carga la sección Resultados.</p>'; return; }
+    var enc = [];
+    datosCache.ligas.forEach(function(l) { l.partidos.forEach(function(p) { if (favoritos.indexOf(p.local+'-'+p.visitante)!==-1) enc.push({liga:l.liga,partido:p}); }); });
+    if (enc.length === 0) { c.innerHTML = '<p class="sf-sin-datos">No hay favoritos de hoy disponibles.</p>'; return; }
+    var html = '<div class="sf-liga-bloque"><div class="sf-liga-header"><div class="sf-liga-info"><span class="sf-liga-nombre">⭐ Mis favoritos</span></div></div>';
+    enc.forEach(function(item) {
+        var p = item.partido;
+        html += '<div class="sf-partido sf-partido--fav">';
+        html += '<div class="sf-p-estado">' + (p.estado_clase==='en-juego'?'<span class="sf-p-min vivo">'+p.estado+'</span>':(p.estado_clase==='finalizado'?'<span class="sf-p-min ft">FT</span>':'<span class="sf-p-min">'+p.estado+'</span>')) + '</div>';
+        html += '<div class="sf-p-centro">';
+        html += '<div class="sf-p-equipo'+(p.ganador==='local'?' sf-p-equipo--win':'')+'"><span class="sf-p-nombre">'+p.local+'</span>'+(p.goles_local!==null?'<span class="sf-p-gol">'+p.goles_local+'</span>':'<span class="sf-p-gol sf-p-gol--dash">–</span>')+'</div>';
+        html += '<div class="sf-p-equipo'+(p.ganador==='visit'?' sf-p-equipo--win':'')+'"><span class="sf-p-nombre">'+p.visitante+'</span>'+(p.goles_visit!==null?'<span class="sf-p-gol">'+p.goles_visit+'</span>':'<span class="sf-p-gol sf-p-gol--dash">–</span>')+'</div>';
+        html += '</div><span style="font-size:11px;color:#aaa;padding-right:12px">'+item.liga+'</span></div>';
+    });
+    html += '</div>';
+    c.innerHTML = html;
+}
+
+/* ── Calendario ── */
+function renderCalendario() {
+    var hoy   = new Date();
+    var fecha = new Date(hoy.getFullYear(), hoy.getMonth() + calOffset, 1);
+    var mes   = fecha.toLocaleString('es-ES', { month: 'long', year: 'numeric' });
+    document.getElementById('cal-titulo').textContent = mes.charAt(0).toUpperCase() + mes.slice(1);
+    var primerDia = fecha.getDay(); primerDia = primerDia===0?6:primerDia-1;
+    var diasMes = new Date(fecha.getFullYear(), fecha.getMonth()+1, 0).getDate();
+    var html = '';
+    ['L','M','X','J','V','S','D'].forEach(function(d) { html += '<div class="sf-cal-label">'+d+'</div>'; });
+    for (var i=0; i<primerDia; i++) html += '<div class="sf-cal-dia vacio"></div>';
+    for (var d=1; d<=diasMes; d++) {
+        var esHoy = (calOffset===0 && d===hoy.getDate());
+        html += '<div class="sf-cal-dia'+(esHoy?' hoy':'')+'" onclick="selDia('+d+','+fecha.getMonth()+','+fecha.getFullYear()+',this)">'+d+'</div>';
+    }
+    document.getElementById('cal-grid').innerHTML = html;
+}
+document.getElementById('cal-prev').onclick = function() { calOffset--; renderCalendario(); };
+document.getElementById('cal-next').onclick = function() { calOffset++; renderCalendario(); };
+function selDia(d,m,y,el) {
+    document.querySelectorAll('.sf-cal-dia').forEach(function(x){x.classList.remove('seleccionado');});
+    el.classList.add('seleccionado');
+    var hoy = new Date();
+    var esHoy = d===hoy.getDate() && m===hoy.getMonth() && y===hoy.getFullYear();
+    var c = document.getElementById('cal-partidos-dia');
+    if (esHoy && datosCache && datosCache.ligas && datosCache.ligas.length>0) {
+        var total = datosCache.ligas.reduce(function(s,l){return s+l.partidos.length;},0);
+        c.innerHTML = '<p class="sf-cal-info">📅 Hoy hay <strong>'+total+' partidos</strong>. Ve a <strong>Resultados</strong> para verlos.</p>';
+    } else {
+        c.innerHTML = '<p class="sf-cal-info">📅 '+d+'/'+(m+1)+'/'+y+' — Datos históricos no disponibles en esta versión.</p>';
+    }
+}
+
+/* ── Toast ── */
+function toast(msg) {
+    var t = document.getElementById('sf-toast');
+    t.textContent = msg; t.classList.add('visible');
+    setTimeout(function(){t.classList.remove('visible');},2500);
+}
+
+cargarPartidos();
+renderCalendario();
+setInterval(cargarPartidos, 60000);
+</script>
+</body>
+</html>

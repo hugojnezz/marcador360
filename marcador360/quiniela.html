@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiniela Mundial | Marcador360</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body id="cuerpo" class="sf-body">
+
+    <header class="sf-header">
+    <div class="sf-header-inner">
+        <a href="index.html" class="sf-logo">
+            <span class="sf-logo-bold">Marcador</span><span class="sf-logo-accent">360</span>
+        </a>
+        <nav class="sf-tabs">
+            <a href="index.html" class="sf-tab active">Resultados</a>
+            <a href="clasificacion.html" class="sf-tab">Clasificación</a>
+            <a href="index.html#calendario" class="sf-tab" id="tab-cal">Calendario</a>
+            <a href="index.html#favoritos" class="sf-tab" id="tab-fav">Favoritos</a>
+        </nav>
+        <div class="sf-header-right">
+            <a href="quiniela.html" class="sf-quiniela-link">🏆 Quiniela</a>
+            <div id="menu-usuario" class="sf-user-menu"></div>
+        </div>
+    </div>
+</header>
+
+<div class="sf-sports-bar">
+    <div class="sf-sports-inner">
+        <button class="sf-sport-btn active"><span class="sf-sport-icon">⚽</span><span class="sf-sport-label">Fútbol</span></button>
+        <button class="sf-sport-btn"><span class="sf-sport-icon">🏀</span><span class="sf-sport-label">Baloncesto</span></button>
+        <button class="sf-sport-btn"><span class="sf-sport-icon">🎾</span><span class="sf-sport-label">Tenis</span></button>
+    </div>
+</div>
+
+    <!-- Hero -->
+    <div class="quiniela-hero">
+        <h1>Quiniela <span>Mundial</span></h1>
+        <p>Predice los marcadores · Gana puntos · Canjea premios</p>
+        <div id="puntos-usuario" style="display:none">
+            <div class="puntos-badge">
+                <span>⭐</span>
+                <span id="num-puntos">0</span>
+                <span class="pts-label">puntos</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aviso si no está logueado -->
+    <div class="aviso-login" id="aviso-login" style="display:none">
+        ⚠️ Para guardar tus pronósticos necesitas
+        <a href="login.html">iniciar sesión</a> o
+        <a href="register.html">crear una cuenta</a>. Puedes rellenar la quiniela pero no se guardará.
+    </div>
+
+    <!-- Leyenda de puntos -->
+    <div style="max-width:860px;margin:20px auto 8px;padding:0 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <span style="font-size:13px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:1px">Puntuación:</span>
+        <span class="q-puntos-chip exacto">✅ Resultado exacto = 5 pts</span>
+        <span class="q-puntos-chip ganador">🎯 Ganador correcto = 2 pts</span>
+        <span class="q-puntos-chip exacto" style="background:#fce4ff;color:#6a1b9a">⭐ Partido especial = × 2</span>
+    </div>
+
+    <!-- Contenido dinámico -->
+    <div id="quiniela-contenido">
+        <p class="cargando" style="text-align:center;padding:40px">Cargando partidos...</p>
+    </div>
+
+    <!-- Botón guardar -->
+    <div class="btn-quiniela-guardar" id="btn-guardar-wrap" style="display:none">
+        <button id="btn-guardar" onclick="guardarPronosticos()">
+            💾 Guardar mis pronósticos
+        </button>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+    var logueado   = false;
+    var partidos   = [];
+
+    // ── Carga inicial ────────────────────────────────────────
+    fetch('php/sesion.php')
+        .then(function(r) { return r.json(); })
+        .then(function(ses) {
+            var menu = document.getElementById('menu-usuario');
+            logueado = ses.activo;
+            if (ses.activo) {
+                menu.innerHTML =
+                    '<span>Hola, ' + ses.nombre + '</span> ' +
+                    '<a href="perfil.html">Mi perfil</a> ' +
+                    '<a href="php/logout.php">Cerrar sesión</a>';
+                if (ses.tema === 'oscuro') {
+                    document.getElementById('cuerpo').classList.add('tema-oscuro');
+                }
+            } else {
+                menu.innerHTML =
+                    '<a href="login.html">Iniciar sesión</a> ' +
+                    '<a href="register.html">Registrarse</a>';
+                document.getElementById('aviso-login').style.display = 'block';
+            }
+            cargarQuiniela();
+        });
+
+    function cargarQuiniela() {
+        fetch('php/quiniela_datos.php')
+            .then(function(r) { return r.json(); })
+            .then(function(datos) {
+                partidos = datos.partidos;
+                if (datos.logueado) {
+                    document.getElementById('puntos-usuario').style.display = 'block';
+                    document.getElementById('num-puntos').textContent = datos.puntos_total;
+                }
+                renderQuiniela(datos.partidos, datos.logueado);
+            })
+            .catch(function() {
+                document.getElementById('quiniela-contenido').innerHTML =
+                    '<p class="error" style="max-width:860px;margin:20px auto;padding:0 16px">Error al cargar los partidos.</p>';
+            });
+    }
+
+    // ── Render ───────────────────────────────────────────────
+    function renderQuiniela(lista, estaLogueado) {
+        var grupos = {};
+        lista.forEach(function(p) {
+            if (!grupos[p.jornada]) grupos[p.jornada] = [];
+            grupos[p.jornada].push(p);
+        });
+
+        var html = '';
+        Object.keys(grupos).forEach(function(grupo) {
+            var esEspecial = grupos[grupo][0].es_especial;
+            html += '<div class="quiniela-grupo">';
+            html += '<div class="quiniela-grupo-titulo' + (esEspecial ? ' especial' : '') + '">';
+            html += (esEspecial ? '⭐' : '⚽') + ' ' + grupo;
+            html += '</div>';
+
+            grupos[grupo].forEach(function(p) {
+                var yaJugado  = p.res_local !== null && p.res_visit !== null;
+                var tieneProno = p.pro_local !== null && p.pro_visit !== null;
+                var chipHtml   = '';
+
+                if (yaJugado && tieneProno && p.puntos !== null) {
+                    var mult = p.es_especial ? '×2 ' : '';
+                    if (p.pro_local === p.res_local && p.pro_visit === p.res_visit) {
+                        chipHtml = '<div class="q-puntos-chip exacto">✅ ' + mult + '+' + p.puntos + ' pts (exacto)</div>';
+                    } else if (p.puntos > 0) {
+                        chipHtml = '<div class="q-puntos-chip ganador">🎯 ' + mult + '+' + p.puntos + ' pts (ganador)</div>';
+                    } else {
+                        chipHtml = '<div class="q-puntos-chip fallado">❌ 0 pts</div>';
+                    }
+                } else if (yaJugado && tieneProno) {
+                    chipHtml = '<div class="q-puntos-chip pendiente">⏳ Por calcular</div>';
+                } else if (tieneProno) {
+                    chipHtml = '<div class="q-puntos-chip pendiente">💾 Guardado</div>';
+                }
+
+                var resultadoHtml = yaJugado
+                    ? '<div class="q-resultado">' + p.res_local + ' — ' + p.res_visit + '</div>'
+                    : '';
+
+                // Inputs (si el partido ya tiene resultado, los bloqueamos)
+                var inputsHtml = '';
+                if (!yaJugado) {
+                    var vL = tieneProno ? p.pro_local : '';
+                    var vV = tieneProno ? p.pro_visit : '';
+                    inputsHtml =
+                        '<div class="q-inputs">' +
+                        '<input type="number" min="0" max="20" placeholder="0" value="' + vL + '" ' +
+                        '       data-id="' + p.id + '" data-lado="local" class="inp-pro">' +
+                        '<span class="sep">—</span>' +
+                        '<input type="number" min="0" max="20" placeholder="0" value="' + vV + '" ' +
+                        '       data-id="' + p.id + '" data-lado="visit" class="inp-pro">' +
+                        '</div>' +
+                        '<div class="q-hint">Tu pronóstico</div>';
+                } else if (tieneProno) {
+                    inputsHtml =
+                        '<div class="q-inputs" style="opacity:0.6">' +
+                        '<span style="font-size:18px;font-weight:700;color:#888">' + p.pro_local + '</span>' +
+                        '<span class="sep">—</span>' +
+                        '<span style="font-size:18px;font-weight:700;color:#888">' + p.pro_visit + '</span>' +
+                        '</div>' +
+                        '<div class="q-hint">Tu pronóstico</div>';
+                } else {
+                    inputsHtml = '<div class="q-hint" style="color:#ccc">Partido finalizado</div>';
+                }
+
+                html += '<div class="q-partido' + (p.es_especial ? ' especial' : '') + '">';
+                if (p.es_especial) html += '<div class="badge-doble">⭐ Puntos × 2</div>';
+                if (p.fecha) html += '<div style="position:absolute;top:8px;left:14px;font-size:11px;color:#aaa;font-weight:600">' + p.fecha + '</div>';
+                html += '<div class="q-equipo">' + p.local + '</div>';
+                html += '<div class="q-centro">' + resultadoHtml + inputsHtml + chipHtml + '</div>';
+                html += '<div class="q-equipo derecha">' + p.visit + '</div>';
+                html += '</div>';
+            });
+
+            html += '</div>';
+        });
+
+        document.getElementById('quiniela-contenido').innerHTML = html;
+
+        if (estaLogueado) {
+            document.getElementById('btn-guardar-wrap').style.display = 'block';
+        }
+    }
+
+    // ── Guardar pronósticos ──────────────────────────────────
+    function guardarPronosticos() {
+        if (!logueado) {
+            mostrarToast('Inicia sesión para guardar tus pronósticos', 'error');
+            return;
+        }
+
+        var inputs    = document.querySelectorAll('.inp-pro');
+        var mapa      = {};
+
+        inputs.forEach(function(inp) {
+            var id   = inp.getAttribute('data-id');
+            var lado = inp.getAttribute('data-lado');
+            if (!mapa[id]) mapa[id] = {};
+            mapa[id][lado] = inp.value;
+        });
+
+        var pronosticos = [];
+        Object.keys(mapa).forEach(function(id) {
+            var gl = mapa[id]['local'];
+            var gv = mapa[id]['visit'];
+            if (gl !== '' && gv !== '') {
+                pronosticos.push({
+                    partido_id:  parseInt(id),
+                    goles_local: parseInt(gl),
+                    goles_visit: parseInt(gv)
+                });
+            }
+        });
+
+        if (pronosticos.length === 0) {
+            mostrarToast('Rellena al menos un pronóstico', 'error');
+            return;
+        }
+
+        var btn = document.getElementById('btn-guardar');
+        btn.textContent = 'Guardando...';
+        btn.disabled    = true;
+
+        fetch('php/guardar_pronostico.php', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({ pronosticos: pronosticos })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            btn.textContent = '💾 Guardar mis pronósticos';
+            btn.disabled    = false;
+            if (res.ok) {
+                mostrarToast('✅ ' + res.guardados + ' pronósticos guardados', 'ok');
+                cargarQuiniela();
+            } else {
+                mostrarToast('Error al guardar. ¿Estás conectado?', 'error');
+            }
+        })
+        .catch(function() {
+            btn.textContent = '💾 Guardar mis pronósticos';
+            btn.disabled    = false;
+            mostrarToast('Error de conexión', 'error');
+        });
+    }
+
+    // ── Toast helper ─────────────────────────────────────────
+    function mostrarToast(msg, tipo) {
+        var t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className   = 'toast ' + (tipo || '');
+        t.classList.add('visible');
+        setTimeout(function() { t.classList.remove('visible'); }, 3000);
+    }
+    </script>
+
+</body>
+</html>

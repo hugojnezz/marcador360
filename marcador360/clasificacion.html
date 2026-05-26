@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clasificación | Marcador360</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body id="cuerpo" class="sf-body">
+
+<!-- ═══════════ NAVBAR COMPARTIDO ═══════════ -->
+<header class="sf-header">
+    <div class="sf-header-inner">
+        <a href="index.html" class="sf-logo">
+            <span class="sf-logo-bold">Marcador</span><span class="sf-logo-accent">360</span>
+        </a>
+        <nav class="sf-tabs">
+            <a href="index.html" class="sf-tab">Resultados</a>
+            <a href="clasificacion.html" class="sf-tab active">Clasificación</a>
+            <a href="index.html#calendario" class="sf-tab" id="tab-cal">Calendario</a>
+            <a href="index.html#favoritos" class="sf-tab" id="tab-fav">Favoritos</a>
+        </nav>
+        <div class="sf-header-right">
+            <a href="quiniela.html" class="sf-quiniela-link">🏆 Quiniela</a>
+            <div id="menu-usuario" class="sf-user-menu"></div>
+        </div>
+    </div>
+</header>
+
+<!-- ═══════════ BARRA DEPORTES ═══════════ -->
+<div class="sf-sports-bar">
+    <div class="sf-sports-inner">
+        <button class="sf-sport-btn active" data-deporte="soccer">
+            <span class="sf-sport-icon">⚽</span><span class="sf-sport-label">Fútbol</span>
+        </button>
+        <button class="sf-sport-btn" data-deporte="basketball">
+            <span class="sf-sport-icon">🏀</span><span class="sf-sport-label">Baloncesto</span>
+        </button>
+        <button class="sf-sport-btn" data-deporte="tennis">
+            <span class="sf-sport-icon">🎾</span><span class="sf-sport-label">Tenis</span>
+        </button>
+    </div>
+</div>
+
+<!-- ═══════════ FILTROS: selector de liga ═══════════ -->
+<div class="sf-filters-wrap">
+    <div class="sf-filters sf-filters--clas">
+        <select id="selector-liga" class="sf-liga-select">
+            <optgroup label="⚽ Fútbol">
+                <option value="1">La Liga</option>
+                <option value="2">Premier League</option>
+                <option value="3">Serie A</option>
+                <option value="4">Bundesliga</option>
+                <option value="5">Ligue 1</option>
+            </optgroup>
+            <optgroup label="🏀 Baloncesto">
+                <option value="7">NBA Este</option>
+                <option value="9">NBA Oeste</option>
+                <option value="8">Euroliga</option>
+            </optgroup>
+        </select>
+        <span id="mensaje-favorita"></span>
+    </div>
+</div>
+
+<!-- ═══════════ CONTENIDO ═══════════ -->
+<main class="sf-main">
+    <div class="sf-liga-bloque" style="margin:0 12px">
+        <div class="sf-liga-header">
+            <div class="sf-liga-info">
+                <span class="sf-liga-nombre" id="titulo">Clasificación — La Liga</span>
+            </div>
+        </div>
+        <div id="tabla" style="padding:0">
+            <div class="sf-loading"><div class="sf-spinner"></div><span>Cargando...</span></div>
+        </div>
+    </div>
+</main>
+
+<!-- Extra links -->
+<div class="sf-extra-links">
+    <a href="quiniela.html" class="sf-extra-btn">🏆 Quiniela Mundial</a>
+    <a href="premios.html"  class="sf-extra-btn">🎁 Premios</a>
+</div>
+
+<script>
+var selector = document.getElementById('selector-liga');
+
+fetch('php/sesion.php')
+    .then(function(r) { return r.json(); })
+    .then(function(datos) {
+        var menu = document.getElementById('menu-usuario');
+        if (datos.activo) {
+            menu.innerHTML =
+                '<span class="sf-user-name">Hola, ' + datos.nombre + '</span>' +
+                '<a href="perfil.html" class="sf-user-link">Mi perfil</a>' +
+                '<a href="php/logout.php" class="sf-user-link sf-user-out">Cerrar sesión</a>';
+            if (datos.tema === 'oscuro') document.getElementById('cuerpo').classList.add('tema-oscuro');
+            selector.value = datos.liga_favorita;
+            document.getElementById('titulo').textContent = 'Clasificación — ' + selector.options[selector.selectedIndex].text;
+            document.getElementById('mensaje-favorita').innerHTML =
+                '<form action="php/guardar_liga.php" method="POST" style="display:inline">' +
+                '<input type="hidden" name="liga_favorita" id="liga-input" value="' + selector.value + '">' +
+                '<button type="submit" class="sf-fav-liga-btn">⭐ Guardar como favorita</button>' +
+                '</form>';
+        } else {
+            menu.innerHTML =
+                '<a href="login.html"    class="sf-user-link">Iniciar sesión</a>' +
+                '<a href="register.html" class="sf-user-link sf-user-register">Registrarse</a>';
+        }
+        cargarClasificacion();
+    });
+
+selector.onchange = function() {
+    var inp = document.getElementById('liga-input');
+    if (inp) inp.value = selector.value;
+    cargarClasificacion();
+};
+
+function cargarClasificacion() {
+    var liga_id = selector.value;
+    var nombre  = selector.options[selector.selectedIndex].text;
+    document.getElementById('titulo').textContent = 'Clasificación — ' + nombre;
+    document.getElementById('tabla').innerHTML = '<div class="sf-loading"><div class="sf-spinner"></div><span>Cargando...</span></div>';
+
+    fetch('php/clasificacion.php?liga=' + liga_id)
+        .then(function(r) { return r.json(); })
+        .then(function(equipos) { mostrarTabla(equipos); })
+        .catch(function() {
+            document.getElementById('tabla').innerHTML = '<p class="sf-error">No se pudo cargar la clasificación.</p>';
+        });
+}
+
+function mostrarTabla(equipos) {
+    var c = document.getElementById('tabla');
+    if (!equipos || equipos.length === 0) {
+        c.innerHTML = '<p class="sf-sin-datos">No hay datos.</p>';
+        return;
+    }
+    var html = '<table class="sf-tabla">';
+    html += '<thead><tr><th>#</th><th class="sf-th-equipo">Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>Pts</th></tr></thead><tbody>';
+    equipos.forEach(function(e) {
+        var borde = '';
+        if (e.posicion <= 4)                    borde = 'sf-tr-champions';
+        if (e.posicion >= equipos.length - 2)   borde = 'sf-tr-descenso';
+        html += '<tr class="sf-tr ' + borde + '">';
+        html += '<td class="sf-td-pos">' + e.posicion + '</td>';
+        html += '<td class="sf-td-nombre">' + e.equipo + '</td>';
+        html += '<td>' + e.jugados   + '</td>';
+        html += '<td>' + e.ganados   + '</td>';
+        html += '<td>' + e.empatados + '</td>';
+        html += '<td>' + e.perdidos  + '</td>';
+        html += '<td class="sf-td-pts">' + e.puntos + '</td>';
+        html += '</tr>';
+    });
+    html += '</tbody></table>';
+    c.innerHTML = html;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi perfil | Marcador360</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body id="cuerpo" class="sf-body">
+
+<header class="sf-header">
+    <div class="sf-header-inner">
+        <a href="index.html" class="sf-logo">
+            <span class="sf-logo-bold">Marcador</span><span class="sf-logo-accent">360</span>
+        </a>
+        <nav class="sf-tabs">
+            <a href="index.html" class="sf-tab active">Resultados</a>
+            <a href="clasificacion.html" class="sf-tab">Clasificación</a>
+            <a href="index.html#calendario" class="sf-tab" id="tab-cal">Calendario</a>
+            <a href="index.html#favoritos" class="sf-tab" id="tab-fav">Favoritos</a>
+        </nav>
+        <div class="sf-header-right">
+            <a href="quiniela.html" class="sf-quiniela-link">🏆 Quiniela</a>
+            <div id="menu-usuario" class="sf-user-menu"></div>
+        </div>
+    </div>
+</header>
+
+<div class="sf-sports-bar">
+    <div class="sf-sports-inner">
+        <button class="sf-sport-btn active"><span class="sf-sport-icon">⚽</span><span class="sf-sport-label">Fútbol</span></button>
+        <button class="sf-sport-btn"><span class="sf-sport-icon">🏀</span><span class="sf-sport-label">Baloncesto</span></button>
+        <button class="sf-sport-btn"><span class="sf-sport-icon">🎾</span><span class="sf-sport-label">Tenis</span></button>
+    </div>
+</div>
+
+<main class="sf-main">
+    <div id="datos-perfil">
+        <div class="sf-loading"><div class="sf-spinner"></div><span>Cargando perfil...</span></div>
+    </div>
+</main>
+
+<script>
+fetch('php/perfil_datos.php')
+    .then(function(r) { return r.json(); })
+    .then(function(datos) {
+        if (datos.error) { window.location.href = 'login.html'; return; }
+        if (datos.tema === 'oscuro') document.getElementById('cuerpo').classList.add('tema-oscuro');
+        var menu = document.getElementById('menu-usuario');
+        menu.innerHTML =
+            '<span class="sf-user-name">Hola, ' + datos.nombre + '</span>' +
+            '<a href="perfil.html" class="sf-user-link">Mi perfil</a>' +
+            '<a href="php/logout.php" class="sf-user-link sf-user-out">Cerrar sesión</a>';
+        var diferencia = Math.floor((new Date() - new Date(datos.fecha_registro)) / 86400000);
+        var ligas = {1:'La Liga',2:'Premier League',3:'Serie A',4:'Bundesliga',5:'Ligue 1',7:'NBA Este',8:'Euroliga',9:'NBA Oeste'};
+        var nombreLiga = ligas[datos.liga_favorita] || 'La Liga';
+        var puntos = datos.puntos || 0;
+        document.getElementById('datos-perfil').innerHTML =
+            '<div class="sf-liga-bloque" style="margin:0 12px">' +
+            '<div class="sf-liga-header"><div class="sf-liga-info"><span class="sf-liga-nombre">👤 Mi perfil</span></div></div>' +
+            '<div style="padding:24px">' +
+            '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px">' +
+            '<div class="sf-stat-card"><span class="sf-stat-num">' + diferencia + '</span><span class="sf-stat-txt">días en Marcador360</span></div>' +
+            '<div class="sf-stat-card"><span class="sf-stat-num">' + datos.num_logins + '</span><span class="sf-stat-txt">inicios de sesión</span></div>' +
+            '<div class="sf-stat-card"><span class="sf-stat-num" style="color:#f39c12">' + puntos + '</span><span class="sf-stat-txt">puntos quiniela</span></div>' +
+            '</div>' +
+            '<div class="sf-info-rows">' +
+            '<div class="sf-info-row"><span class="sf-info-label">Nombre</span><span>' + datos.nombre + '</span></div>' +
+            '<div class="sf-info-row"><span class="sf-info-label">Email</span><span>' + datos.email + '</span></div>' +
+            '<div class="sf-info-row"><span class="sf-info-label">Liga favorita</span><span>' + nombreLiga + '</span></div>' +
+            '</div>' +
+            '<div style="margin-top:20px">' +
+            '<p style="font-size:13px;font-weight:600;color:#7888a0;margin-bottom:10px">TEMA</p>' +
+            '<form action="php/guardar_tema.php" method="POST" style="display:flex;gap:8px">' +
+            '<button type="submit" name="tema" value="claro"  class="sf-extra-btn" style="font-size:13px;padding:8px 16px">☀️ Claro</button>' +
+            '<button type="submit" name="tema" value="oscuro" class="sf-extra-btn" style="font-size:13px;padding:8px 16px;background:#333">🌙 Oscuro</button>' +
+            '</form>' +
+            '</div>' +
+            '<div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">' +
+            (datos.rol === 'admin' ? '<a href="admin.html" class="sf-extra-btn" style="background:#e53935;border:none">🛡 Panel Admin</a>' : '') +
+            '<a href="premios.html"   class="sf-extra-btn">🎁 Mis premios</a>' +
+            '<a href="quiniela.html"  class="sf-extra-btn">🏆 Quiniela</a>' +
+            '<a href="php/logout.php" class="sf-extra-btn" style="background:#e53935">Cerrar sesión</a>' +
+            '</div>' +
+            '</div></div>';
+    });
+</script>
+</body>
+</html>

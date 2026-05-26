@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Admin | Marcador360</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ── Admin-only styles ── */
+        .adm-body { font-family:'Inter',Arial,sans-serif; background:#0d0f1a; color:#e0e4f0; min-height:100vh; }
+
+        /* Header admin */
+        .adm-header {
+            background: linear-gradient(135deg,#1a1a2e,#0f0f20);
+            border-bottom: 2px solid #e53935;
+            padding: 0 28px;
+            display: flex;
+            align-items: center;
+            height: 56px;
+            gap: 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+        }
+
+        .adm-logo { font-size:18px; font-weight:800; color:#fff; text-decoration:none; }
+        .adm-logo span { color:#e53935; }
+        .adm-badge { background:#e53935; color:#fff; font-size:11px; font-weight:800;
+            padding:3px 10px; border-radius:20px; letter-spacing:1px; text-transform:uppercase; }
+        .adm-admin-name { color:#4fc3f7; font-size:14px; font-weight:600; margin-left:auto; }
+        .adm-back { color:#8899bb; font-size:13px; text-decoration:none; }
+        .adm-back:hover { color:#fff; }
+        .adm-logout { color:#e57373; font-size:13px; text-decoration:none; margin-left:8px; }
+
+        /* Tabs admin */
+        .adm-tabs {
+            background:#13151f;
+            border-bottom:1px solid #1e2030;
+            display:flex;
+            gap:0;
+            padding:0 28px;
+        }
+        .adm-tab {
+            background:none; border:none; border-bottom:3px solid transparent;
+            color:#5566aa; font-size:14px; font-weight:600; padding:14px 20px;
+            cursor:pointer; font-family:'Inter',Arial,sans-serif; transition:color .2s,border-color .2s;
+        }
+        .adm-tab:hover { color:#aab; }
+        .adm-tab.active { color:#fff; border-bottom-color:#4fc3f7; }
+
+        /* Main */
+        .adm-main { max-width:1100px; margin:28px auto; padding:0 20px 60px; }
+
+        /* Stats cards */
+        .adm-stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; margin-bottom:28px; }
+        .adm-stat {
+            background:#13151f; border-radius:12px; padding:20px 22px;
+            border:1px solid #1e2030; display:flex; flex-direction:column; gap:6px;
+        }
+        .adm-stat-num { font-size:32px; font-weight:800; color:#4fc3f7; line-height:1; }
+        .adm-stat-num.red { color:#e53935; }
+        .adm-stat-num.green { color:#43a047; }
+        .adm-stat-num.orange { color:#f39c12; }
+        .adm-stat-label { font-size:12px; color:#5566aa; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+
+        /* Panel */
+        .adm-panel { display:none; }
+        .adm-panel.active { display:block; }
+
+        /* Bloque */
+        .adm-bloque {
+            background:#13151f; border-radius:12px; border:1px solid #1e2030;
+            overflow:hidden; margin-bottom:20px;
+        }
+        .adm-bloque-header {
+            background:#0f1120; padding:14px 20px; display:flex;
+            align-items:center; justify-content:space-between;
+            border-bottom:1px solid #1e2030;
+        }
+        .adm-bloque-titulo { font-size:14px; font-weight:700; color:#e0e4f0; letter-spacing:.5px; }
+        .adm-bloque-sub    { font-size:12px; color:#5566aa; }
+
+        /* Tabla admin */
+        .adm-tabla { width:100%; border-collapse:collapse; }
+        .adm-tabla th {
+            background:#0a0b14; padding:10px 14px; font-size:11px; font-weight:700;
+            color:#5566aa; text-transform:uppercase; letter-spacing:.5px; text-align:left;
+            border-bottom:1px solid #1e2030;
+        }
+        .adm-tabla td { padding:11px 14px; font-size:13px; border-bottom:1px solid #1a1c2a; color:#ccd0e0; }
+        .adm-tabla tr:last-child td { border-bottom:none; }
+        .adm-tabla tr:hover td { background:#0f1120; }
+
+        /* Badges */
+        .badge { display:inline-block; font-size:11px; font-weight:700; padding:3px 10px;
+            border-radius:20px; text-transform:uppercase; letter-spacing:.5px; }
+        .badge-admin    { background:rgba(229,57,53,.2);  color:#e57373; border:1px solid rgba(229,57,53,.3); }
+        .badge-usuario  { background:rgba(79,195,247,.1); color:#4fc3f7; border:1px solid rgba(79,195,247,.2); }
+        .badge-activo   { background:rgba(67,160,71,.15); color:#66bb6a; }
+        .badge-inactivo { background:rgba(229,57,53,.15); color:#e57373; }
+        .badge-pendiente{ background:rgba(243,156,18,.15);color:#f39c12; }
+        .badge-enviado  { background:rgba(67,160,71,.15); color:#66bb6a; }
+        .badge-especial { background:rgba(243,156,18,.15);color:#f39c12; }
+
+        /* Botones inline */
+        .adm-btn {
+            background:#1a1a2e; color:#4fc3f7; border:1px solid #2a3a5e;
+            padding:5px 12px; border-radius:6px; font-size:12px; font-weight:600;
+            cursor:pointer; font-family:'Inter',Arial,sans-serif; transition:background .2s;
+        }
+        .adm-btn:hover { background:#4fc3f7; color:#1a1a2e; }
+        .adm-btn.red   { color:#e57373; border-color:#4a2020; }
+        .adm-btn.red:hover { background:#e53935; color:#fff; }
+        .adm-btn.green { color:#66bb6a; border-color:#1a3a20; }
+        .adm-btn.green:hover { background:#43a047; color:#fff; }
+        .adm-btn.orange{ color:#f39c12; border-color:#3a2a10; }
+        .adm-btn.orange:hover { background:#f39c12; color:#1a1a2e; }
+
+        /* Input inline */
+        .adm-input-pts {
+            width:80px; background:#0d0f1a; border:1px solid #2a3a5e; color:#e0e4f0;
+            padding:5px 8px; border-radius:6px; font-size:13px; font-family:'Inter',Arial,sans-serif;
+        }
+
+        /* Resultado partido */
+        .res-wrap { display:flex; align-items:center; gap:6px; }
+        .res-inp  {
+            width:44px; height:36px; text-align:center; background:#0d0f1a;
+            border:1px solid #2a3a5e; color:#e0e4f0; border-radius:6px;
+            font-size:16px; font-weight:700; font-family:'Inter',Arial,sans-serif;
+        }
+        .res-sep { color:#5566aa; font-weight:700; }
+
+        /* Toast */
+        .adm-toast {
+            position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(60px);
+            background:#1a1a2e; color:#fff; padding:12px 24px; border-radius:30px;
+            font-size:14px; font-weight:600; box-shadow:0 6px 24px rgba(0,0,0,.4);
+            z-index:9999; opacity:0; transition:transform .3s,opacity .3s; pointer-events:none;
+        }
+        .adm-toast.visible { transform:translateX(-50%) translateY(0); opacity:1; }
+        .adm-toast.ok    { background:#2e7d32; }
+        .adm-toast.error { background:#b71c1c; }
+
+        /* Acceso denegado */
+        .adm-denied {
+            display:flex; flex-direction:column; align-items:center; justify-content:center;
+            min-height:60vh; gap:16px; color:#5566aa;
+        }
+        .adm-denied h2 { font-size:28px; color:#e53935; }
+    </style>
+</head>
+<body class="adm-body">
+
+<!-- Header -->
+<header class="adm-header">
+    <a href="index.html" class="adm-logo">Marcador<span>360</span></a>
+    <span class="adm-badge">🛡 Admin</span>
+    <span class="adm-admin-name" id="adm-nombre">Cargando...</span>
+    <a href="index.html"       class="adm-back">← Web principal</a>
+    <a href="php/logout.php"   class="adm-logout">Cerrar sesión</a>
+</header>
+
+<!-- Tabs -->
+<div class="adm-tabs">
+    <button class="adm-tab active" onclick="cambiarTab('stats',this)">📊 Estadísticas</button>
+    <button class="adm-tab" onclick="cambiarTab('quiniela',this)">🏆 Quiniela</button>
+    <button class="adm-tab" onclick="cambiarTab('usuarios',this)">👥 Usuarios</button>
+    <button class="adm-tab" onclick="cambiarTab('canjes',this)">🎁 Canjes <span id="badge-canjes" style="background:#e53935;color:#fff;border-radius:20px;padding:1px 7px;font-size:11px;margin-left:4px;display:none">0</span></button>
+    <button class="adm-tab" onclick="cambiarTab('clasificacion',this)">📋 Clasificaciones</button>
+</div>
+
+<main class="adm-main" id="adm-main">
+    <div class="adm-denied" id="adm-loading">
+        <div style="font-size:48px">⏳</div>
+        <p>Verificando permisos...</p>
+    </div>
+</main>
+
+<div class="adm-toast" id="adm-toast"></div>
+
+<script>
+var datos = null;
+
+/* ── Init ── */
+fetch('php/admin/datos_admin.php')
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+        if (!d.ok) {
+            document.getElementById('adm-main').innerHTML =
+                '<div class="adm-denied"><h2>🚫 Acceso denegado</h2>' +
+                '<p>' + (d.msg === 'no_sesion' ? 'Debes <a href="login.html" style="color:#4fc3f7">iniciar sesión</a> como administrador.' : 'No tienes permisos de administrador.') + '</p></div>';
+            return;
+        }
+        datos = d;
+        document.getElementById('adm-nombre').textContent = '👤 ' + d.admin;
+        // Badge canjes pendientes
+        var pend = d.canjes.filter(function(c){ return c.estado === 'pendiente'; }).length;
+        if (pend > 0) {
+            var b = document.getElementById('badge-canjes');
+            b.textContent = pend; b.style.display = 'inline';
+        }
+        renderStats();
+    })
+    .catch(function(){
+        document.getElementById('adm-main').innerHTML =
+            '<div class="adm-denied"><h2>❌ Error</h2><p>No se pudo conectar con el servidor.</p></div>';
+    });
+
+/* ── Tabs ── */
+var tabActual = 'stats';
+function cambiarTab(tab, btn) {
+    tabActual = tab;
+    document.querySelectorAll('.adm-tab').forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+    document.querySelectorAll('.adm-panel').forEach(function(p){ p.classList.remove('active'); });
+    var panel = document.getElementById('panel-' + tab);
+    if (panel) panel.classList.add('active');
+    else {
+        if (tab === 'stats')          renderStats();
+        if (tab === 'quiniela')       renderQuiniela();
+        if (tab === 'usuarios')       renderUsuarios();
+        if (tab === 'canjes')         renderCanjes();
+        if (tab === 'clasificacion')  renderClasificacion();
+    }
+}
+
+/* ══════════════════════════════════════════════
+   ESTADÍSTICAS
+══════════════════════════════════════════════ */
+function renderStats() {
+    if (!datos) return;
+    var s = datos.stats;
+    var html =
+        '<div id="panel-stats" class="adm-panel active">' +
+        '<div class="adm-stats">' +
+        '<div class="adm-stat"><span class="adm-stat-num">' + s.total_usuarios + '</span><span class="adm-stat-label">Usuarios registrados</span></div>' +
+        '<div class="adm-stat"><span class="adm-stat-num orange">' + numFmt(s.puntos_repartidos) + '</span><span class="adm-stat-label">Puntos repartidos</span></div>' +
+        '<div class="adm-stat"><span class="adm-stat-num red">' + s.canjes_pendientes + '</span><span class="adm-stat-label">Canjes pendientes</span></div>' +
+        '<div class="adm-stat"><span class="adm-stat-num green">' + s.total_pronosticos + '</span><span class="adm-stat-label">Pronósticos totales</span></div>' +
+        '</div>' +
+
+        '<div class="adm-bloque">' +
+        '<div class="adm-bloque-header"><span class="adm-bloque-titulo">🏆 Top 5 usuarios por puntos</span></div>' +
+        '<table class="adm-tabla"><thead><tr><th>#</th><th>Usuario</th><th>Puntos</th><th>Rol</th><th>Logins</th></tr></thead><tbody>';
+
+    var top5 = datos.usuarios.slice().sort(function(a,b){ return b.puntos - a.puntos; }).slice(0,5);
+    top5.forEach(function(u, i){
+        html += '<tr><td>' + (i+1) + '</td><td>' + u.nombre + '</td>' +
+            '<td style="font-weight:700;color:#f39c12">' + numFmt(u.puntos) + '</td>' +
+            '<td><span class="badge badge-' + u.rol + '">' + u.rol + '</span></td>' +
+            '<td>' + u.num_logins + '</td></tr>';
+    });
+    html += '</tbody></table></div>' +
+
+        '<div class="adm-bloque" style="margin-top:20px">' +
+        '<div class="adm-bloque-header"><span class="adm-bloque-titulo">🎁 Últimos canjes</span></div>' +
+        '<table class="adm-tabla"><thead><tr><th>Usuario</th><th>Premio</th><th>Puntos</th><th>Estado</th><th>Fecha</th></tr></thead><tbody>';
+
+    datos.canjes.slice(0,5).forEach(function(c){
+        html += '<tr><td>' + c.usuario + '</td><td>' + c.premio + '</td>' +
+            '<td>' + c.coste + '</td>' +
+            '<td><span class="badge badge-' + c.estado + '">' + c.estado + '</span></td>' +
+            '<td>' + fmtFecha(c.fecha) + '</td></tr>';
+    });
+    html += '</tbody></table></div></div>';
+
+    document.getElementById('adm-main').innerHTML = html;
+}
+
+/* ══════════════════════════════════════════════
+   QUINIELA — Resultados de partidos
+══════════════════════════════════════════════ */
+function renderQuiniela() {
+    if (!datos) return;
+
+    // Agrupar por jornada
+    var grupos = {};
+    datos.partidos.forEach(function(p){
+        if (!grupos[p.jornada]) grupos[p.jornada] = [];
+        grupos[p.jornada].push(p);
+    });
+
+    var html = '<div id="panel-quiniela" class="adm-panel active">';
+    html += '<p style="color:#5566aa;font-size:13px;margin-bottom:16px">Introduce el resultado real de cada partido para calcular los puntos automáticamente a todos los participantes.</p>';
+
+    Object.keys(grupos).forEach(function(jornada){
+        html += '<div class="adm-bloque"><div class="adm-bloque-header">' +
+            '<span class="adm-bloque-titulo">⚽ ' + jornada + '</span>' +
+            (grupos[jornada][0].especial ? '<span class="badge badge-especial">⭐ Puntos ×2</span>' : '') +
+            '</div><table class="adm-tabla"><thead><tr>' +
+            '<th>Local</th><th>Visitante</th><th>Fecha</th><th>Resultado actual</th><th>Introducir resultado</th><th>Estado</th>' +
+            '</tr></thead><tbody>';
+
+        grupos[jornada].forEach(function(p){
+            var resActual = p.res_local !== null ? p.res_local + ' — ' + p.res_visit : '–';
+            var estadoPart = p.activo ? '<span class="badge badge-activo">Activo</span>' : '<span class="badge badge-inactivo">Oculto</span>';
+
+            html += '<tr>' +
+                '<td style="font-weight:600">' + p.local + '</td>' +
+                '<td style="font-weight:600">' + p.visit + '</td>' +
+                '<td style="color:#5566aa">' + (p.fecha||'–') + '</td>' +
+                '<td style="font-weight:700;color:#4fc3f7">' + resActual + '</td>' +
+                '<td>' +
+                '<div class="res-wrap">' +
+                '<input class="res-inp" type="number" min="0" max="20" placeholder="0" id="rl-' + p.id + '">' +
+                '<span class="res-sep">–</span>' +
+                '<input class="res-inp" type="number" min="0" max="20" placeholder="0" id="rv-' + p.id + '">' +
+                '<button class="adm-btn green" onclick="guardarResultado(' + p.id + ')">✔ Guardar</button>' +
+                '</div>' +
+                '</td>' +
+                '<td>' + estadoPart +
+                '<button class="adm-btn ' + (p.activo?'red':'green') + '" style="margin-left:6px" onclick="togglePartido(' + p.id + ',' + (!p.activo?1:0) + ')">' +
+                (p.activo ? 'Ocultar' : 'Activar') + '</button>' +
+                '</td>' +
+                '</tr>';
+        });
+
+        html += '</tbody></table></div>';
+    });
+
+    html += '</div>';
+    document.getElementById('adm-main').innerHTML = html;
+}
+
+function guardarResultado(partidoId) {
+    var rl = document.getElementById('rl-' + partidoId).value;
+    var rv = document.getElementById('rv-' + partidoId).value;
+    if (rl === '' || rv === '') { toast('Introduce los dos goles', 'error'); return; }
+    accion({ accion:'resultado_partido', partido_id:partidoId, res_local:parseInt(rl), res_visit:parseInt(rv) }, function(r){
+        if (r.ok) toast('✅ Resultado guardado · ' + r.pronosticos_calculados + ' pronósticos calculados');
+        else toast('Error: ' + r.msg, 'error');
+    });
+}
+
+function togglePartido(id, activo) {
+    accion({ accion:'toggle_partido', partido_id:id, activo:activo }, function(r){
+        if (r.ok) { toast('Estado del partido actualizado'); refrescar(); }
+    });
+}
+
+/* ══════════════════════════════════════════════
+   USUARIOS
+══════════════════════════════════════════════ */
+function renderUsuarios() {
+    if (!datos) return;
+
+    var html = '<div id="panel-usuarios" class="adm-panel active">' +
+        '<div class="adm-bloque"><div class="adm-bloque-header">' +
+        '<span class="adm-bloque-titulo">👥 Gestión de usuarios</span>' +
+        '<span class="adm-bloque-sub">' + datos.usuarios.length + ' usuarios</span>' +
+        '</div><table class="adm-tabla"><thead><tr>' +
+        '<th>ID</th><th>Usuario</th><th>Email</th><th>Puntos</th><th>Rol</th><th>Estado</th><th>Logins</th><th>Acciones</th>' +
+        '</tr></thead><tbody>';
+
+    datos.usuarios.forEach(function(u){
+        html += '<tr>' +
+            '<td style="color:#5566aa">' + u.id + '</td>' +
+            '<td style="font-weight:600">' + u.nombre + '</td>' +
+            '<td style="color:#5566aa;font-size:12px">' + u.email + '</td>' +
+            '<td>' +
+            '<input class="adm-input-pts" type="number" value="' + u.puntos + '" id="pts-' + u.id + '" min="0">' +
+            '<button class="adm-btn orange" style="margin-left:6px" onclick="editarPuntos(' + u.id + ')">💾</button>' +
+            '</td>' +
+            '<td><span class="badge badge-' + u.rol + '">' + u.rol + '</span></td>' +
+            '<td><span class="badge badge-' + (u.activo?'activo':'inactivo') + '">' + (u.activo?'Activo':'Inactivo') + '</span></td>' +
+            '<td>' + u.num_logins + '</td>' +
+            '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
+            (u.rol !== 'admin'
+                ? '<button class="adm-btn" onclick="cambiarRol(' + u.id + ',\'admin\')">→ Admin</button>'
+                : '<button class="adm-btn" onclick="cambiarRol(' + u.id + ',\'usuario\')">→ Usuario</button>') +
+            (u.activo
+                ? '<button class="adm-btn red" onclick="toggleUsuario(' + u.id + ',0)">Desactivar</button>'
+                : '<button class="adm-btn green" onclick="toggleUsuario(' + u.id + ',1)">Activar</button>') +
+            '</td></tr>';
+    });
+
+    html += '</tbody></table></div></div>';
+    document.getElementById('adm-main').innerHTML = html;
+}
+
+function editarPuntos(uid) {
+    var pts = parseInt(document.getElementById('pts-' + uid).value);
+    if (isNaN(pts) || pts < 0) { toast('Puntos inválidos', 'error'); return; }
+    accion({ accion:'editar_puntos', usuario_id:uid, puntos:pts }, function(r){
+        if (r.ok) toast('✅ Puntos actualizados');
+        else toast('Error', 'error');
+    });
+}
+
+function toggleUsuario(uid, activo) {
+    accion({ accion:'toggle_usuario', usuario_id:uid, activo:activo }, function(r){
+        if (r.ok) { toast(activo ? '✅ Usuario activado' : '🚫 Usuario desactivado'); refrescar(); }
+        else toast('Error: ' + r.msg, 'error');
+    });
+}
+
+function cambiarRol(uid, rol) {
+    if (!confirm('¿Cambiar rol a "' + rol + '"?')) return;
+    accion({ accion:'cambiar_rol', usuario_id:uid, rol:rol }, function(r){
+        if (r.ok) { toast('✅ Rol actualizado'); refrescar(); }
+        else toast('Error: ' + r.msg, 'error');
+    });
+}
+
+/* ══════════════════════════════════════════════
+   CANJES
+══════════════════════════════════════════════ */
+function renderCanjes() {
+    if (!datos) return;
+
+    var html = '<div id="panel-canjes" class="adm-panel active">' +
+        '<div class="adm-bloque"><div class="adm-bloque-header">' +
+        '<span class="adm-bloque-titulo">🎁 Gestión de canjes de premios</span>' +
+        '<span class="adm-bloque-sub">' + datos.canjes.length + ' canjes</span>' +
+        '</div><table class="adm-tabla"><thead><tr>' +
+        '<th>ID</th><th>Usuario</th><th>Premio</th><th>Puntos</th><th>Estado</th><th>Fecha</th><th>Acción</th>' +
+        '</tr></thead><tbody>';
+
+    if (datos.canjes.length === 0) {
+        html += '<tr><td colspan="7" style="text-align:center;color:#5566aa;padding:30px">No hay canjes todavía.</td></tr>';
+    } else {
+        datos.canjes.forEach(function(c){
+            html += '<tr>' +
+                '<td style="color:#5566aa">' + c.id + '</td>' +
+                '<td style="font-weight:600">' + c.usuario + '</td>' +
+                '<td>' + c.premio + '</td>' +
+                '<td style="color:#f39c12;font-weight:700">' + c.coste + ' pts</td>' +
+                '<td><span class="badge badge-' + c.estado + '">' + c.estado + '</span></td>' +
+                '<td style="font-size:12px;color:#5566aa">' + fmtFecha(c.fecha) + '</td>' +
+                '<td>' +
+                (c.estado === 'pendiente'
+                    ? '<button class="adm-btn green" onclick="enviarCanje(' + c.id + ')">✔ Marcar enviado</button>'
+                    : '<span style="color:#5566aa;font-size:12px">✅ Enviado</span>') +
+                '</td></tr>';
+        });
+    }
+
+    html += '</tbody></table></div></div>';
+    document.getElementById('adm-main').innerHTML = html;
+}
+
+function enviarCanje(canjeId) {
+    accion({ accion:'enviar_canje', canje_id:canjeId }, function(r){
+        if (r.ok) { toast('✅ Canje marcado como enviado'); refrescar(); }
+        else toast('Error', 'error');
+    });
+}
+
+/* ── Helpers ── */
+function accion(payload, cb) {
+    fetch('php/admin/accion_admin.php', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+    }).then(function(r){ return r.json(); }).then(cb)
+      .catch(function(){ toast('Error de conexión','error'); });
+}
+
+function refrescar() {
+    fetch('php/admin/datos_admin.php')
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            if (!d.ok) return;
+            datos = d;
+            var pend = d.canjes.filter(function(c){ return c.estado==='pendiente'; }).length;
+            var b = document.getElementById('badge-canjes');
+            if (pend > 0) { b.textContent = pend; b.style.display='inline'; } else { b.style.display='none'; }
+            if (tabActual === 'stats')          renderStats();
+            if (tabActual === 'quiniela')       renderQuiniela();
+            if (tabActual === 'usuarios')       renderUsuarios();
+            if (tabActual === 'canjes')         renderCanjes();
+            if (tabActual === 'clasificacion')  renderClasificacion();
+        });
+}
+
+function toast(msg, tipo) {
+    var t = document.getElementById('adm-toast');
+    t.textContent = msg; t.className = 'adm-toast ' + (tipo||'ok');
+    t.classList.add('visible');
+    setTimeout(function(){ t.classList.remove('visible'); }, 3000);
+}
+
+/* ══════════════════════════════════════════════
+   CLASIFICACIONES
+══════════════════════════════════════════════ */
+var clasifDatos = null;
+
+function renderClasificacion() {
+    document.getElementById('adm-main').innerHTML =
+        '<div class="adm-loading"><div class="sf-spinner" style="border-color:#1e2030;border-top-color:#4fc3f7"></div><span style="color:#5566aa;margin-left:12px">Cargando clasificaciones...</span></div>';
+
+    fetch('php/admin/clasificacion_admin.php')
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            if (!d.ok) { toast('Error cargando clasificaciones','error'); return; }
+            clasifDatos = d.ligas;
+            mostrarClasifPanel();
+        })
+        .catch(function(){ toast('Error de conexión','error'); });
+}
+
+function mostrarClasifPanel() {
+    var ligaActiva = clasifDatos[0].liga_id;
+    var html = '<div id="panel-clasificacion" class="adm-panel active">';
+
+    // Selector de liga
+    html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">';
+    clasifDatos.forEach(function(l){
+        html += '<button class="adm-btn" id="btn-liga-'+l.liga_id+'" onclick="mostrarLiga('+l.liga_id+')" ' +
+            (l.liga_id === ligaActiva ? 'style="background:#4fc3f7;color:#1a1a2e"' : '') + '>' +
+            l.nombre + ' <span style="opacity:.6;font-size:11px">('+l.equipos.length+')</span></button>';
+    });
+    html += '</div>';
+    html += '<div id="clasif-tabla-wrap"></div>';
+    html += '</div>';
+
+    document.getElementById('adm-main').innerHTML = html;
+    mostrarLiga(ligaActiva);
+}
+
+function mostrarLiga(ligaId) {
+    // Resaltar botón activo
+    clasifDatos.forEach(function(l){
+        var btn = document.getElementById('btn-liga-' + l.liga_id);
+        if (btn) btn.style = l.liga_id === ligaId ? 'background:#4fc3f7;color:#1a1a2e' : '';
+    });
+
+    var liga = clasifDatos.find(function(l){ return l.liga_id === ligaId; });
+    if (!liga) return;
+
+    var html = '<div class="adm-bloque">' +
+        '<div class="adm-bloque-header">' +
+        '<span class="adm-bloque-titulo">📋 ' + liga.nombre + '</span>' +
+        '<button class="adm-btn green" onclick="añadirEquipo('+ligaId+')">+ Añadir equipo</button>' +
+        '</div>' +
+        '<table class="adm-tabla" id="tabla-liga-'+ligaId+'">' +
+        '<thead><tr>' +
+        '<th style="width:40px">#</th>' +
+        '<th>Equipo</th>' +
+        '<th style="width:55px">PJ</th>' +
+        '<th style="width:55px">PG</th>' +
+        '<th style="width:55px">PE</th>' +
+        '<th style="width:55px">PP</th>' +
+        '<th style="width:55px">Pts</th>' +
+        '<th style="width:120px">Acciones</th>' +
+        '</tr></thead><tbody>';
+
+    if (liga.equipos.length === 0) {
+        html += '<tr><td colspan="8" style="text-align:center;color:#5566aa;padding:30px">No hay equipos. Añade el primero.</td></tr>';
+    } else {
+        liga.equipos.forEach(function(e){
+            html += '<tr id="fila-'+e.id+'">' +
+                '<td><input class="adm-input-pts" style="width:46px" type="number" min="1" value="'+e.posicion+'" id="pos-'+e.id+'"></td>' +
+                '<td><input class="adm-input-pts" style="width:160px" type="text" value="'+e.equipo+'" id="nom-'+e.id+'"></td>' +
+                '<td><input class="adm-input-pts" type="number" min="0" value="'+e.jugados+'"   id="pj-'+e.id+'"></td>' +
+                '<td><input class="adm-input-pts" type="number" min="0" value="'+e.ganados+'"   id="pg-'+e.id+'"></td>' +
+                '<td><input class="adm-input-pts" type="number" min="0" value="'+e.empatados+'" id="pe-'+e.id+'"></td>' +
+                '<td><input class="adm-input-pts" type="number" min="0" value="'+e.perdidos+'"  id="pp-'+e.id+'"></td>' +
+                '<td><input class="adm-input-pts" type="number" min="0" value="'+e.puntos+'"    id="pts-c-'+e.id+'"></td>' +
+                '<td style="display:flex;gap:6px">' +
+                '<button class="adm-btn green" onclick="guardarEquipo('+e.id+','+ligaId+')">💾</button>' +
+                '<button class="adm-btn red"   onclick="eliminarEquipo('+e.id+','+ligaId+')">🗑</button>' +
+                '</td>' +
+                '</tr>';
+        });
+    }
+
+    html += '</tbody></table></div>';
+    document.getElementById('clasif-tabla-wrap').innerHTML = html;
+}
+
+function guardarEquipo(id, ligaId) {
+    var payload = {
+        accion:    'actualizar_equipo',
+        id:        id,
+        posicion:  parseInt(document.getElementById('pos-'+id).value)   || 0,
+        equipo:    document.getElementById('nom-'+id).value,
+        jugados:   parseInt(document.getElementById('pj-'+id).value)    || 0,
+        ganados:   parseInt(document.getElementById('pg-'+id).value)    || 0,
+        empatados: parseInt(document.getElementById('pe-'+id).value)    || 0,
+        perdidos:  parseInt(document.getElementById('pp-'+id).value)    || 0,
+        puntos:    parseInt(document.getElementById('pts-c-'+id).value) || 0,
+    };
+    fetch('php/admin/clasificacion_admin.php', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+    }).then(function(r){ return r.json(); }).then(function(r){
+        if (r.ok) {
+            toast('✅ Equipo actualizado');
+            recargarLiga(ligaId);
+        } else toast('Error al guardar','error');
+    }).catch(function(){ toast('Error de conexión','error'); });
+}
+
+function eliminarEquipo(id, ligaId) {
+    if (!confirm('¿Eliminar este equipo de la clasificación?')) return;
+    fetch('php/admin/clasificacion_admin.php', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ accion:'eliminar_equipo', id:id })
+    }).then(function(r){ return r.json(); }).then(function(r){
+        if (r.ok) { toast('🗑 Equipo eliminado'); recargarLiga(ligaId); }
+        else toast('Error al eliminar','error');
+    }).catch(function(){ toast('Error de conexión','error'); });
+}
+
+function añadirEquipo(ligaId) {
+    var nombre = prompt('Nombre del nuevo equipo:');
+    if (!nombre || nombre.trim() === '') return;
+    fetch('php/admin/clasificacion_admin.php', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ accion:'añadir_equipo', liga_id:ligaId, equipo:nombre.trim() })
+    }).then(function(r){ return r.json(); }).then(function(r){
+        if (r.ok) { toast('✅ Equipo añadido'); recargarLiga(ligaId); }
+        else toast('Error al añadir','error');
+    }).catch(function(){ toast('Error de conexión','error'); });
+}
+
+function recargarLiga(ligaId) {
+    fetch('php/admin/clasificacion_admin.php')
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            if (!d.ok) return;
+            clasifDatos = d.ligas;
+            mostrarLiga(ligaId);
+        });
+}
+
+function numFmt(n) { return parseInt(n||0).toLocaleString('es-ES'); }
+
+function fmtFecha(s) {
+    if (!s) return '–';
+    return new Date(s).toLocaleDateString('es-ES', {day:'2-digit',month:'2-digit',year:'numeric'});
+}
+</script>
+</body>
+</html>
